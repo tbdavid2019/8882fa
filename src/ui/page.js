@@ -1698,6 +1698,14 @@ Supports OTPAuth, JSON, CSV, HTML and other formats"
         <span data-i18n="loginModalDesc">Please enter your password to manage keys</span><br>
         <small class="login-modal-hint" data-i18n="loginModalCancelHint">Or click "Cancel" to use the OTP generator</small>
       </p>
+      <div id="loginLiveClock" class="login-live-clock" aria-live="off">
+        <span id="loginClockDate" class="login-clock-date"></span>
+        <span id="loginClockTime" class="login-clock-time"></span>
+        <span class="otp-countdown-wrap" id="loginClockRingWrap">
+          <svg class="otp-ring" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle class="otp-ring-bg" cx="8" cy="8" r="6"/><circle class="otp-ring-fg" id="loginClockRing" cx="8" cy="8" r="6"/></svg>
+          <span class="otp-countdown-badge" id="loginClockSec"></span>
+        </span>
+      </div>
       <div id="loginInsecureWarning" class="login-insecure-warning" style="display: none;">
         <strong data-i18n="loginInsecureTitle">Currently Accessing via HTTP</strong>
         <span data-i18n="loginInsecureDesc">Browsers cannot persist login sessions over HTTP. You will be asked for your password repeatedly after login. Please change http:// to https:// in your address bar and reload.</span>
@@ -1883,7 +1891,7 @@ function getHTMLEnd() {
 	</div>
 	<button id="suite-switcher-trigger" type="button" title="888 Suite" style="cursor:pointer;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(148,163,184,0.38);background:rgba(24,24,27,0.88);color:#f4f4f5;backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,0.18)">⊞ 888</button>
 </div>
-<script>(function(){var r=document.getElementById('suite-switcher-root'),t=document.getElementById('suite-switcher-trigger'),m=document.getElementById('suite-switcher-menu');if(!r||!t||!m)return;t.addEventListener('click',function(e){e.stopPropagation();m.style.display=m.style.display==='block'?'none':'block';});document.addEventListener('click',function(e){if(!r.contains(e.target))m.style.display='none';});})();</script>
+<script>(function(){var r=document.getElementById('suite-switcher-root'),t=document.getElementById('suite-switcher-trigger'),m=document.getElementById('suite-switcher-menu');if(r&&t&&m){t.addEventListener('click',function(e){e.stopPropagation();m.style.display=m.style.display==='block'?'none':'block';});document.addEventListener('click',function(e){if(!r.contains(e.target))m.style.display='none';});}var dEl=document.getElementById('loginClockDate'),tEl=document.getElementById('loginClockTime'),sEl=document.getElementById('loginClockSec'),ring=document.getElementById('loginClockRing'),wrap=document.getElementById('loginClockRingWrap');if(!dEl||!tEl||!sEl||!ring)return;var pad=function(n){return n<10?'0'+n:''+n;};var tick=function(){if(document.hidden)return;var now=new Date();dEl.textContent=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());tEl.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());var rem=30-((now.getTime()/1000)%30);var secs=Math.max(1,Math.ceil(rem));var txt=secs+'s';if(sEl.textContent!==txt)sEl.textContent=txt;ring.style.strokeDashoffset=(37.699*(1-rem/30)).toFixed(2);if(wrap)wrap.classList.toggle('is-urgent',secs<=5);};tick();setInterval(tick,250);})();</script>
 </body>
 </html>`;
 }

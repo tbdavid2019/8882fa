@@ -423,6 +423,29 @@ export function getComponentStyles() {
       color: var(--text-secondary);
     }
 
+    .login-live-clock {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--otp-next-bg, rgba(148, 163, 184, 0.12));
+      border: 1px solid var(--border-color, rgba(148, 163, 184, 0.22));
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .login-clock-time {
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+    }
+
     .otp-countdown-wrap {
       display: inline-flex;
       align-items: center;
