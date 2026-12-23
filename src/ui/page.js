@@ -1883,7 +1883,6 @@ function getHTMLEnd() {
 	</div>
 	<button id="suite-switcher-trigger" type="button" title="888 Suite" style="cursor:pointer;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(148,163,184,0.38);background:rgba(24,24,27,0.88);color:#f4f4f5;backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,0.18)">⊞ 888</button>
 </div>
-<script type="module" src="/assets/number-flow.mjs"></script>
 <script>(function(){var r=document.getElementById('suite-switcher-root'),t=document.getElementById('suite-switcher-trigger'),m=document.getElementById('suite-switcher-menu');if(!r||!t||!m)return;t.addEventListener('click',function(e){e.stopPropagation();m.style.display=m.style.display==='block'?'none':'block';});document.addEventListener('click',function(e){if(!r.contains(e.target))m.style.display='none';});})();</script>
 </body>
 </html>`;

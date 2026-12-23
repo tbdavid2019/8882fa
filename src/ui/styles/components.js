@@ -423,10 +423,75 @@ export function getComponentStyles() {
       color: var(--text-secondary);
     }
 
-    number-flow {
-      display: inline-block;
+    .otp-countdown-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 4px;
+      vertical-align: middle;
       font-variant-numeric: tabular-nums;
-      --number-flow-mask-height: 0.2em;
+      opacity: 0.82;
+      transition: color 0.25s ease;
+    }
+
+    .otp-ring {
+      transform: rotate(-90deg);
+      flex-shrink: 0;
+    }
+
+    .otp-ring-bg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      opacity: 0.2;
+    }
+
+    .otp-ring-fg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 37.7;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease;
+    }
+
+    .otp-countdown-wrap.is-urgent {
+      color: #ef4444;
+      opacity: 1;
+      animation: otpUrgentPulse 1s ease-in-out infinite;
+    }
+
+    .otp-token-refresh {
+      animation: otpGpuFadeSlide 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes otpGpuFadeSlide {
+      0% {
+        opacity: 0.35;
+        transform: translateY(4px);
+        filter: blur(1.5px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+      }
+    }
+
+    @keyframes otpUrgentPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .otp-token-refresh,
+      .otp-countdown-wrap.is-urgent {
+        animation: none;
+      }
+      .otp-ring-fg {
+        transition: none;
+      }
     }
 
     .otp-bottom {

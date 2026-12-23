@@ -1118,46 +1118,23 @@ export function getOTPCode() {
       return committed.token;
     }
 
-    function canUseOTPNumberFlow() {
-      return typeof customElements !== 'undefined' &&
-        typeof document !== 'undefined' &&
-        typeof document.createElement === 'function' &&
-        Boolean(customElements.get('number-flow'));
-    }
-
-    function renderOTPNumberFlow(element, token, digits) {
+    function renderOTPTokenSmooth(element, token, digits) {
       if (!element) return;
       const expectedLength = Number(digits) || 6;
-      if (!canUseOTPNumberFlow() || !isValidOTPAnimationToken(token, expectedLength)) {
-        element.textContent = token;
-        return;
-      }
-      let flow = typeof element.querySelector === 'function' ? element.querySelector('number-flow') : null;
-      const isInitial = !flow;
-      if (!flow) {
-        flow = document.createElement('number-flow');
-        flow.trend = 0;
-        element.textContent = '';
-        element.appendChild(flow);
-      }
-      flow.format = { useGrouping: false, minimumIntegerDigits: expectedLength };
-      if (!isInitial && flow.textContent === token) return;
-      flow.animated = !isInitial && !prefersReducedOTPMotion();
-      flow.textContent = token;
-      flow.update(Number(token));
-      if (isInitial) flow.animated = true;
-    }
-
-    if (typeof customElements !== 'undefined' && typeof customElements.whenDefined === 'function') {
-      customElements.whenDefined('number-flow').then(() => {
-        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
-        document.querySelectorAll('.otp-code, .otp-next-code').forEach(element => {
-          const text = String(element.textContent || '').trim();
-          if (/^[0-9]{6,8}$/.test(text) && !element.querySelector('number-flow')) {
-            renderOTPNumberFlow(element, text, text.length);
-          }
+      const previous = String(element.textContent || '').trim();
+      element.textContent = token;
+      if (
+        previous &&
+        previous !== token &&
+        isValidOTPAnimationToken(previous, expectedLength) &&
+        isValidOTPAnimationToken(token, expectedLength) &&
+        !prefersReducedOTPMotion()
+      ) {
+        element.classList.remove('otp-token-refresh');
+        requestAnimationFrame(() => {
+          element.classList.add('otp-token-refresh');
         });
-      }).catch(() => {});
+      }
     }
 
     function commitOTPUpdateResult(secretId, request, result) {
@@ -1226,7 +1203,7 @@ export function getOTPCode() {
       }
 
       if (otpElement) {
-        renderOTPNumberFlow(otpElement, currentToken, tokenDigits);
+        renderOTPTokenSmooth(otpElement, currentToken, tokenDigits);
         if (isHOTP && isValidOTPAnimationToken(currentToken, tokenDigits)) {
           committedHOTPTokenStates.set(otpElement, {
             fingerprint: hotpFingerprint,
@@ -1238,7 +1215,7 @@ export function getOTPCode() {
         console.log('当前OTP更新:', currentToken, '时间窗口:', currentWindow);
       }
       if (nextOtpElement) {
-        renderOTPNumberFlow(nextOtpElement, nextToken, tokenDigits);
+        renderOTPTokenSmooth(nextOtpElement, nextToken, tokenDigits);
         console.log('下一个OTP更新:', nextToken, '时间窗口:', nextWindow);
       }
 
@@ -1756,22 +1733,23 @@ export function getOTPCode() {
       }
 
       const countdownEl = document.getElementById('countdown-' + secretId);
+      const ringEl = document.getElementById('ring-' + secretId);
+      const secs = Math.max(0, Math.ceil(remaining));
+      const isUrgent = secs <= 5;
       if (countdownEl) {
-        const secs = Math.max(0, Math.ceil(remaining));
-        if (typeof customElements !== 'undefined' && customElements.get('number-flow')) {
-          let flowEl = countdownEl.querySelector('number-flow');
-          if (!flowEl) {
-            flowEl = document.createElement('number-flow');
-            flowEl.numberSuffix = 's';
-            flowEl.trend = -1;
-            countdownEl.replaceChildren(flowEl);
-          }
-          if (typeof flowEl.update === 'function') {
-            flowEl.update(secs);
-          }
-        } else {
-          countdownEl.textContent = secs + 's';
+        const nextText = secs + 's';
+        if (countdownEl.textContent !== nextText) {
+          countdownEl.textContent = nextText;
         }
+        const wrapEl = countdownEl.parentElement;
+        if (wrapEl && wrapEl.classList) {
+          wrapEl.classList.toggle('is-urgent', isUrgent);
+        }
+      }
+      if (ringEl) {
+        const circumference = 37.699;
+        const offset = circumference * (1 - Math.max(0, Math.min(1, remaining / timeStep)));
+        ringEl.style.strokeDashoffset = offset.toFixed(2);
       }
 
       // 🔄 防禦性檢查：如果驗證碼顯示為預設值，立即重新整理
