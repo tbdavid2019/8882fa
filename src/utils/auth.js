@@ -1011,6 +1011,7 @@ export function requiresAuth(pathname) {
 		'/fonts/maple-mono-regular.woff2', // UI webfont
 		'/fonts/maple-mono-bold.woff2', // UI webfont
 		'/fonts/maple-mono-cjk.css', // Maple Mono CJK glyph subsets
+		'/assets/number-flow.mjs', // NumberFlow 數字滾動動效元件
 		'/otp', // OTP 生成頁面（無引數）
 		'/api/onedrive/oauth/callback',
 		'/api/gdrive/oauth/callback',
