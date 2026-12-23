@@ -426,11 +426,14 @@ export function getComponentStyles() {
     .otp-countdown-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      margin-left: 4px;
-      vertical-align: middle;
+      gap: 4px;
+      margin-bottom: 2px;
+      font-size: 11px;
+      line-height: 14px;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      opacity: 0.82;
+      color: var(--workspace-brand, var(--text-secondary));
+      opacity: 0.9;
       transition: color 0.25s ease;
     }
 
