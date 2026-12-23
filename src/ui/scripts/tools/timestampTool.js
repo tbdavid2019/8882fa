@@ -91,12 +91,35 @@ export function getTimestampToolCode() {
       // Text and accessibility values only change on second/period boundaries.
       if (now !== lastTimestampSecond || currentPeriod !== lastTimestampPeriod) {
         const remaining = Math.ceil(remainingMs / 1000);
+        const remainingText = (typeof t === 'function' ? t('timestampSeconds', { seconds: remaining }) : null) || (remaining + 's');
         document.getElementById('currentTimestamp').textContent = now;
         document.getElementById('totpPeriod').textContent = (typeof t === 'function' ? t('timestampSeconds', { seconds: currentPeriod }) : null) || (currentPeriod + 's');
         document.getElementById('totpCounter').textContent = Math.floor(nowMs / periodMs);
-        document.getElementById('remainingTime').textContent = (typeof t === 'function' ? t('timestampSeconds', { seconds: remaining }) : null) || (remaining + 's');
+        const remainingEl = document.getElementById('remainingTime');
+        if (
+          remainingEl &&
+          typeof customElements !== 'undefined' &&
+          typeof document.createElement === 'function' &&
+          customElements.get('number-flow')
+        ) {
+          let flow = typeof remainingEl.querySelector === 'function' ? remainingEl.querySelector('number-flow') : null;
+          const isInitial = !flow;
+          if (!flow) {
+            flow = document.createElement('number-flow');
+            flow.format = { useGrouping: false };
+            remainingEl.textContent = '';
+            remainingEl.appendChild(flow);
+          }
+          flow.numberSuffix = remainingText.replace(String(remaining), '');
+          flow.animated = !isInitial;
+          flow.textContent = remainingText;
+          flow.update(remaining);
+          if (isInitial) flow.animated = true;
+        } else if (remainingEl) {
+          remainingEl.textContent = remainingText;
+        }
         progressBar.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
-        progressBar.setAttribute('aria-valuetext', (typeof t === 'function' ? t('timestampSeconds', { seconds: remaining }) : null) || (remaining + 's'));
+        progressBar.setAttribute('aria-valuetext', remainingText);
         lastTimestampSecond = now;
         lastTimestampPeriod = currentPeriod;
       }

@@ -9,6 +9,7 @@
 ### 新增功能 (Added)
 
 - **888 生產力套件九宮格切換器（App Switcher）**：於頁面左下角新增極簡 `⊞ 888` 快捷切換器，方便於 `888wiki`、`888keep`、`888CloudSSH`、`888tools`、`8882fa`、`888PassWD` 間一鍵跳轉，同時維持 2FA 憑證與工作階段完全隔離。
+- **驗證碼與倒數計時數字滾動動效（NumberFlow）**：於快速驗證碼頁（`/otp/:secret`）、主工作區 OTP 卡片與時間戳工具剩餘秒數導入 `number-flow` Web Component 漸進增強，實現 TOTP 驗證碼切換與 30 秒倒數的平滑位數滾動，同時保留完整純文字複製相容性、`prefers-reduced-motion` 偏好尊重與離線降級。
 
 ## [v2026.10.28] - 2026-10-28
 

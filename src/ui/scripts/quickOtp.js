@@ -74,9 +74,69 @@ export function getQuickOtpScript({ isHOTP, period, remainingTime, validUntil, f
       if (activeController) activeController.abort();
     }
 
+    function canUseNumberFlow() {
+      return typeof customElements !== 'undefined' &&
+        typeof document.createElement === 'function' &&
+        Boolean(customElements.get('number-flow'));
+    }
+
+    function renderFlowDigits(container, code) {
+      if (!canUseNumberFlow() || !/^[0-9]+$/.test(code)) {
+        if (container.textContent !== code) container.textContent = code;
+        return;
+      }
+      let flow = typeof container.querySelector === 'function' ? container.querySelector('number-flow') : null;
+      const isInitial = !flow;
+      if (!flow) {
+        flow = document.createElement('number-flow');
+        flow.trend = 0;
+        container.textContent = '';
+        container.appendChild(flow);
+      }
+      flow.format = { useGrouping: false, minimumIntegerDigits: code.length };
+      if (flow.textContent === code && !isInitial) return;
+      flow.animated = !isInitial;
+      flow.textContent = code;
+      flow.update(Number(code));
+      if (isInitial) flow.animated = true;
+    }
+
+    let lastCountdownSeconds = null;
+
+    function renderCountdown(valid, remaining, handoff) {
+      if (!valid) {
+        lastCountdownSeconds = null;
+        const label = handoff ? '正在切換' : '正在更新';
+        if (countdown.textContent !== label) countdown.textContent = label;
+        return;
+      }
+      const seconds = Math.ceil(remaining / 1000);
+      const label = seconds + ' 秒後更新';
+      if (!canUseNumberFlow()) {
+        lastCountdownSeconds = seconds;
+        if (countdown.textContent !== label) countdown.textContent = label;
+        return;
+      }
+      let flow = typeof countdown.querySelector === 'function' ? countdown.querySelector('number-flow') : null;
+      const isInitial = !flow;
+      if (!isInitial && lastCountdownSeconds === seconds) return;
+      lastCountdownSeconds = seconds;
+      if (!flow) {
+        flow = document.createElement('number-flow');
+        flow.format = { useGrouping: false };
+        flow.numberSuffix = ' 秒後更新';
+        countdown.textContent = '';
+        countdown.appendChild(flow);
+      }
+      flow.animated = !isInitial;
+      flow.textContent = label;
+      flow.update(seconds);
+      if (isInitial) flow.animated = true;
+    }
+
     function setCode(button, value, code, label, canCopy = !!code) {
       const display = code || '------';
-      if (value.textContent !== display) value.textContent = display;
+      renderFlowDigits(value, display);
       button.disabled = !canCopy;
       button.setAttribute('aria-busy', String(!canCopy));
       button.setAttribute('aria-label', canCopy ? label : '正在更新驗證碼');
@@ -113,7 +173,7 @@ export function getQuickOtpScript({ isHOTP, period, remainingTime, validUntil, f
       setCode(nextEl, nextValue, valid || handoff ? upcoming : '', '複製下一個驗證碼', valid && !!upcoming);
       progress.style.transform = 'scaleX(' + Math.min(1, remaining / duration) + ')';
       progress.setAttribute('aria-valuenow', String(Math.round(Math.min(1, remaining / duration) * 100)));
-      countdown.textContent = valid ? Math.ceil(remaining / 1000) + ' 秒後更新' : handoff ? '正在切換' : '正在更新';
+      renderCountdown(valid, remaining, handoff);
       if ((!current || !upcoming || !following || (failed && !valid)) && !document.hidden && !inFlight && now >= retryAt) void refreshCodes();
     }
 
@@ -180,6 +240,12 @@ export function getQuickOtpScript({ isHOTP, period, remainingTime, validUntil, f
     });
     window.addEventListener('online', () => { retryAt = 0; updateCountdown(); });
     updateCountdown();
+    if (typeof customElements !== 'undefined' && typeof customElements.whenDefined === 'function') {
+      customElements.whenDefined('number-flow').then(() => {
+        lastCountdownSeconds = null;
+        updateCountdown();
+      }).catch(() => {});
+    }
     // A slow navigation can deliver a complete buffer after its safe window.
     // Recalibrate immediately instead of waiting for the initial upper bound.
     if (!inFlight && performance.now() >= safeUntil) void refreshCodes();`

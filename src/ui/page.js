@@ -57,6 +57,7 @@ function getHTMLStart() {
   <!-- Cloudflare Turnstile -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script>window.__TURNSTILE_SITE_KEY__ = "0x4AAAAAAEvqf7unH6MrhIv2";</script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/number-flow@0.6.2/dist/index.mjs" async></script>
 
   <!-- Primary SEO Meta Tags -->
   <meta name="title" content="888 2FA - Two-Factor Authentication Manager">

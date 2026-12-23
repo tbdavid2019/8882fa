@@ -423,6 +423,12 @@ export function getComponentStyles() {
       color: var(--text-secondary);
     }
 
+    number-flow {
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+      --number-flow-mask-height: 0.2em;
+    }
+
     .otp-bottom {
       display: none;
     }

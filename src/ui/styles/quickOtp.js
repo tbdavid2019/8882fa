@@ -13,6 +13,7 @@ export function getQuickOtpStyles() {
     .otp-subtitle { color: var(--page-muted); font-size: 12px; margin: 4px 0 0; }
     .otp-current-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--page-muted); font-size: 12px; }
     .countdown { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    number-flow { display: inline-block; font-variant-numeric: tabular-nums; --number-flow-mask-height: 0.2em; }
     .token-button { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 6px; background: transparent; color: var(--page-text); cursor: pointer; font-family: inherit; text-align: left; }
     .token-button:hover:not(:disabled) { color: var(--page-brand); background: var(--page-bg); }
     .token-button:active:not(:disabled) { background: var(--page-hover); }

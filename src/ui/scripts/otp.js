@@ -1118,6 +1118,48 @@ export function getOTPCode() {
       return committed.token;
     }
 
+    function canUseOTPNumberFlow() {
+      return typeof customElements !== 'undefined' &&
+        typeof document !== 'undefined' &&
+        typeof document.createElement === 'function' &&
+        Boolean(customElements.get('number-flow'));
+    }
+
+    function renderOTPNumberFlow(element, token, digits) {
+      if (!element) return;
+      const expectedLength = Number(digits) || 6;
+      if (!canUseOTPNumberFlow() || !isValidOTPAnimationToken(token, expectedLength)) {
+        element.textContent = token;
+        return;
+      }
+      let flow = typeof element.querySelector === 'function' ? element.querySelector('number-flow') : null;
+      const isInitial = !flow;
+      if (!flow) {
+        flow = document.createElement('number-flow');
+        flow.trend = 0;
+        element.textContent = '';
+        element.appendChild(flow);
+      }
+      flow.format = { useGrouping: false, minimumIntegerDigits: expectedLength };
+      if (!isInitial && flow.textContent === token) return;
+      flow.animated = !isInitial && !prefersReducedOTPMotion();
+      flow.textContent = token;
+      flow.update(Number(token));
+      if (isInitial) flow.animated = true;
+    }
+
+    if (typeof customElements !== 'undefined' && typeof customElements.whenDefined === 'function') {
+      customElements.whenDefined('number-flow').then(() => {
+        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+        document.querySelectorAll('.otp-code, .otp-next-code').forEach(element => {
+          const text = String(element.textContent || '').trim();
+          if (/^[0-9]{6,8}$/.test(text) && !element.querySelector('number-flow')) {
+            renderOTPNumberFlow(element, text, text.length);
+          }
+        });
+      }).catch(() => {});
+    }
+
     function commitOTPUpdateResult(secretId, request, result) {
       const {
         animationMode,
@@ -1184,7 +1226,7 @@ export function getOTPCode() {
       }
 
       if (otpElement) {
-        otpElement.textContent = currentToken;
+        renderOTPNumberFlow(otpElement, currentToken, tokenDigits);
         if (isHOTP && isValidOTPAnimationToken(currentToken, tokenDigits)) {
           committedHOTPTokenStates.set(otpElement, {
             fingerprint: hotpFingerprint,
@@ -1196,7 +1238,7 @@ export function getOTPCode() {
         console.log('当前OTP更新:', currentToken, '时间窗口:', currentWindow);
       }
       if (nextOtpElement) {
-        nextOtpElement.textContent = nextToken;
+        renderOTPNumberFlow(nextOtpElement, nextToken, tokenDigits);
         console.log('下一个OTP更新:', nextToken, '时间窗口:', nextWindow);
       }
 
