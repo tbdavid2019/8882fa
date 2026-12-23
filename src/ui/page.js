@@ -1871,7 +1871,19 @@ function getHTMLScripts(lazyLoad = true) {
  * HTML結束部分
  */
 function getHTMLEnd() {
-	return `</body>
+	return `<div id="suite-switcher-root" style="position:fixed;bottom:16px;left:16px;z-index:9990;font-family:inherit">
+	<div id="suite-switcher-menu" style="display:none;position:absolute;bottom:40px;left:0;width:210px;padding:8px;border-radius:14px;border:1px solid rgba(148,163,184,0.32);background:rgba(24,24,27,0.96);color:#f4f4f5;backdrop-filter:blur(14px);box-shadow:0 14px 36px rgba(0,0,0,0.3)">
+		<a href="https://wiki.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">W · 888wiki</a>
+		<a href="https://keep.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">K · 888keep</a>
+		<a href="https://ssh.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">S · 888CloudSSH</a>
+		<a href="https://tool.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">T · 888tools</a>
+		<a href="https://2fa.david888.com" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600;opacity:0.65">2 · 8882fa</a>
+		<a href="https://pass.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">P · 888PassWD</a>
+	</div>
+	<button id="suite-switcher-trigger" type="button" title="888 Suite" style="cursor:pointer;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(148,163,184,0.38);background:rgba(24,24,27,0.88);color:#f4f4f5;backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,0.18)">⊞ 888</button>
+</div>
+<script>(function(){var r=document.getElementById('suite-switcher-root'),t=document.getElementById('suite-switcher-trigger'),m=document.getElementById('suite-switcher-menu');if(!r||!t||!m)return;t.addEventListener('click',function(e){e.stopPropagation();m.style.display=m.style.display==='block'?'none':'block';});document.addEventListener('click',function(e){if(!r.contains(e.target))m.style.display='none';});})();</script>
+</body>
 </html>`;
 }
 
