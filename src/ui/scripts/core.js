@@ -345,7 +345,7 @@ export function getCoreCode() {
             // HOTP 不顯示"下一個"驗證碼（因為不是時間基準）
             (isHOTP ? '' :
               '<button type="button" class="otp-next-container" onclick="event.stopPropagation(); copyNextOTP(&quot;' + secret.id + '&quot;)" title="' + copyNextOtpBtnTitle + '">' +
-                '<span class="otp-next-label">' + otpNextLabel + '</span>' +
+                '<span class="otp-next-label">' + otpNextLabel + ' <span class="otp-countdown-badge" id="countdown-' + secret.id + '" style="font-variant-numeric:tabular-nums;opacity:0.78"></span></span>' +
                 '<span class="otp-next-code" id="next-otp-' + secret.id + '">------</span>' +
               '</button>'
             ) +

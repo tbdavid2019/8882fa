@@ -1713,6 +1713,25 @@ export function getOTPCode() {
         progressElement.style.width = progress + '%';
       }
 
+      const countdownEl = document.getElementById('countdown-' + secretId);
+      if (countdownEl) {
+        const secs = Math.max(0, Math.ceil(remaining));
+        if (typeof customElements !== 'undefined' && customElements.get('number-flow')) {
+          let flowEl = countdownEl.querySelector('number-flow');
+          if (!flowEl) {
+            flowEl = document.createElement('number-flow');
+            flowEl.numberSuffix = 's';
+            flowEl.trend = -1;
+            countdownEl.replaceChildren(flowEl);
+          }
+          if (typeof flowEl.update === 'function') {
+            flowEl.update(secs);
+          }
+        } else {
+          countdownEl.textContent = secs + 's';
+        }
+      }
+
       // 🔄 防禦性檢查：如果驗證碼顯示為預設值，立即重新整理
       const otpElement = document.getElementById('otp-' + secretId);
       if (

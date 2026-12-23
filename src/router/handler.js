@@ -20,6 +20,7 @@ import {
 	handleExportSecrets,
 } from '../api/secrets/index.js';
 import { handleFaviconProxy } from '../api/favicon.js';
+import { NUMBER_FLOW_JS } from '../ui/assets/numberFlowAsset.js';
 import {
 	handleGetWebDAVConfigs,
 	handleSaveWebDAVConfig,
@@ -178,6 +179,14 @@ export async function handleRequest(request, env, ctx) {
 		}
 		if (pathname.startsWith('/fonts/cjk/')) {
 			return createFontAssetResponse(pathname.slice('/fonts/'.length));
+		}
+		if (pathname === '/assets/number-flow.mjs') {
+			return new Response(NUMBER_FLOW_JS, {
+				headers: {
+					'Content-Type': 'application/javascript; charset=utf-8',
+					'Cache-Control': 'public, max-age=31536000, immutable',
+				},
+			});
 		}
 		if (pathname === '/favicon.svg') {
 			return createBrandAssetResponse('svg');
