@@ -1118,25 +1118,6 @@ export function getOTPCode() {
       return committed.token;
     }
 
-    function renderOTPTokenSmooth(element, token, digits) {
-      if (!element) return;
-      const expectedLength = Number(digits) || 6;
-      const previous = String(element.textContent || '').trim();
-      element.textContent = token;
-      if (
-        previous &&
-        previous !== token &&
-        isValidOTPAnimationToken(previous, expectedLength) &&
-        isValidOTPAnimationToken(token, expectedLength) &&
-        !prefersReducedOTPMotion()
-      ) {
-        element.classList.remove('otp-token-refresh');
-        requestAnimationFrame(() => {
-          element.classList.add('otp-token-refresh');
-        });
-      }
-    }
-
     function commitOTPUpdateResult(secretId, request, result) {
       const {
         animationMode,
@@ -1203,7 +1184,7 @@ export function getOTPCode() {
       }
 
       if (otpElement) {
-        renderOTPTokenSmooth(otpElement, currentToken, tokenDigits);
+        otpElement.textContent = currentToken;
         if (isHOTP && isValidOTPAnimationToken(currentToken, tokenDigits)) {
           committedHOTPTokenStates.set(otpElement, {
             fingerprint: hotpFingerprint,
@@ -1215,7 +1196,7 @@ export function getOTPCode() {
         console.log('当前OTP更新:', currentToken, '时间窗口:', currentWindow);
       }
       if (nextOtpElement) {
-        renderOTPTokenSmooth(nextOtpElement, nextToken, tokenDigits);
+        nextOtpElement.textContent = nextToken;
         console.log('下一个OTP更新:', nextToken, '时间窗口:', nextWindow);
       }
 
