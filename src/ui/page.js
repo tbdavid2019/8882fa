@@ -1879,6 +1879,7 @@ function getHTMLEnd() {
 		<a href="https://tool.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">T · 888tools</a>
 		<a href="https://2fa.david888.com" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600;opacity:0.65">2 · 8882fa</a>
 		<a href="https://pass.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">P · 888PassWD</a>
+		<a href="https://box.david888.com" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;text-decoration:none;color:inherit;font-size:13px;font-weight:600">B · 888box</a>
 	</div>
 	<button id="suite-switcher-trigger" type="button" title="888 Suite" style="cursor:pointer;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(148,163,184,0.38);background:rgba(24,24,27,0.88);color:#f4f4f5;backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,0.18)">⊞ 888</button>
 </div>
