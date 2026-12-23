@@ -446,6 +446,77 @@ export function getComponentStyles() {
       letter-spacing: 0.04em;
     }
 
+    .login-tier-primary {
+      margin-bottom: 12px;
+    }
+
+    .passkey-primary-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      font-weight: 600;
+      border-radius: 10px;
+    }
+
+    .email-otp-section {
+      margin-bottom: 10px;
+    }
+
+    .email-otp-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .email-otp-input-group input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .email-otp-send-btn,
+    .email-otp-verify-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      padding: 0 14px;
+    }
+
+    .login-backup-details {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color, rgba(148, 163, 184, 0.28));
+    }
+
+    .login-backup-summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      list-style: none;
+      user-select: none;
+      padding: 4px 0;
+    }
+
+    .login-backup-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .login-backup-summary:hover {
+      color: var(--text-primary);
+    }
+
+    .login-backup-form {
+      margin-top: 10px;
+    }
+
+    .login-modal-footer-cancel {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
     .otp-countdown-wrap {
       display: inline-flex;
       align-items: center;

@@ -220,12 +220,150 @@ export function getAuthCode() {
       requestAnimationFrame(() => modal.classList.add('show'));
 
       errorDiv.style.display = 'none';
-      tokenInput.value = '';
-      setLoginPasswordVisibility(false);
+      if (tokenInput) {
+        tokenInput.value = '';
+        setLoginPasswordVisibility(false);
+      }
+      const backupDetails = document.getElementById('loginBackupPasswordDetails');
+      if (backupDetails) {
+        backupDetails.open = false;
+      }
+      const otpVerifyGroup = document.getElementById('emailOtpVerifyGroup');
+      if (otpVerifyGroup) {
+        otpVerifyGroup.style.display = 'none';
+      }
+      const otpCodeInput = document.getElementById('emailOtpCodeInput');
+      if (otpCodeInput) {
+        otpCodeInput.value = '';
+      }
+      const otpStatus = document.getElementById('emailOtpStatus');
+      if (otpStatus) {
+        otpStatus.style.display = 'none';
+        otpStatus.textContent = '';
+      }
 
-      setTimeout(() => tokenInput.focus(), 100);
+      const passkeyBtn = document.getElementById('passkeyLoginBtn');
+      const emailInput = document.getElementById('emailOtpInput');
+      setTimeout(() => {
+        if (passkeyContainer && passkeyContainer.style.display !== 'none' && passkeyBtn && typeof passkeyBtn.focus === 'function') {
+          passkeyBtn.focus();
+        } else if (emailInput && typeof emailInput.focus === 'function') {
+          emailInput.focus();
+        }
+      }, 100);
 
       // 回車鍵提交由 <form> 原生 submit 事件處理（loginForm 的 onsubmit）
+    }
+
+    // 發送 Email OTP 驗證碼
+    async function handleEmailOtpSend() {
+      const emailInput = document.getElementById('emailOtpInput');
+      const sendBtn = document.getElementById('emailOtpSendBtn');
+      const verifyGroup = document.getElementById('emailOtpVerifyGroup');
+      const codeInput = document.getElementById('emailOtpCodeInput');
+      const statusDiv = document.getElementById('emailOtpStatus');
+      const errorDiv = document.getElementById('loginError');
+
+      const email = String(emailInput ? emailInput.value : '').trim();
+      if (!email || !email.includes('@')) {
+        if (errorDiv) {
+          errorDiv.textContent = (typeof t === 'function' ? t('loginEmailInvalid') : null) || '請輸入有效的電子郵件地址';
+          errorDiv.style.display = 'block';
+        }
+        return;
+      }
+
+      if (errorDiv) errorDiv.style.display = 'none';
+      if (sendBtn) sendBtn.disabled = true;
+
+      try {
+        let turnstileToken = null;
+        if (typeof getTurnstileToken === 'function') {
+          turnstileToken = await getTurnstileToken();
+        }
+
+        const response = await fetch('/api/email-otp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, turnstileToken })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          if (verifyGroup) verifyGroup.style.display = 'block';
+          if (statusDiv) {
+            statusDiv.textContent = data.message || ((typeof t === 'function' ? t('loginEmailOtpSent') : null) || '驗證碼已寄出，請檢查信箱');
+            statusDiv.style.display = 'block';
+          }
+          if (codeInput && typeof codeInput.focus === 'function') {
+            codeInput.focus();
+          }
+        } else {
+          if (errorDiv) {
+            errorDiv.textContent = data.message || ((typeof t === 'function' ? t('loginEmailSendFailed') : null) || '驗證碼發送失敗');
+            errorDiv.style.display = 'block';
+          }
+        }
+      } catch (err) {
+        if (errorDiv) {
+          errorDiv.textContent = ((typeof t === 'function' ? t('loginEmailSendFailed') : null) || '驗證碼發送失敗') + ': ' + err.message;
+          errorDiv.style.display = 'block';
+        }
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    // 驗證 Email OTP 並登入
+    async function handleEmailOtpVerify() {
+      const emailInput = document.getElementById('emailOtpInput');
+      const codeInput = document.getElementById('emailOtpCodeInput');
+      const verifyBtn = document.getElementById('emailOtpVerifyBtn');
+      const errorDiv = document.getElementById('loginError');
+
+      const email = String(emailInput ? emailInput.value : '').trim();
+      const code = String(codeInput ? codeInput.value : '').trim();
+      if (!email || !/^\\d{6}$/.test(code)) {
+        if (errorDiv) {
+          errorDiv.textContent = (typeof t === 'function' ? t('loginEmailCodeInvalid') : null) || '請輸入 6 位數驗證碼';
+          errorDiv.style.display = 'block';
+        }
+        return;
+      }
+
+      if (errorDiv) errorDiv.style.display = 'none';
+      if (verifyBtn) verifyBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/email-otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, code })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          hideLoginModal();
+          showCenterToast('✅', (typeof t === 'function' ? t('loginSuccessToast') : null) || '登入成功');
+          loadSecrets();
+        } else {
+          if (errorDiv) {
+            errorDiv.textContent = data.message || ((typeof t === 'function' ? t('loginEmailVerifyFailed') : null) || '驗證碼錯誤，請重試');
+            errorDiv.style.display = 'block';
+          }
+          if (codeInput) {
+            codeInput.value = '';
+            if (typeof codeInput.focus === 'function') codeInput.focus();
+          }
+        }
+      } catch (err) {
+        if (errorDiv) {
+          errorDiv.textContent = ((typeof t === 'function' ? t('loginFailedPrefix') : null) || '登入失敗：') + err.message;
+          errorDiv.style.display = 'block';
+        }
+      } finally {
+        if (verifyBtn) verifyBtn.disabled = false;
+      }
     }
 
     // 隱藏登入模態框

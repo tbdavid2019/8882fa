@@ -56,6 +56,7 @@ import {
 	handleWebAuthnListCredentials,
 	handleWebAuthnDeleteCredential,
 } from '../api/webauthn.js';
+import { handleEmailOtpStatus, handleEmailOtpSend, handleEmailOtpVerify } from '../api/emailOtp.js';
 
 // UI 頁面生成器
 import { createMainPage } from '../ui/page.js';
@@ -544,6 +545,23 @@ async function handleApiRequest(pathname, method, request, env, ctx) {
 			return handleGoogleDriveOAuthCallback(request, env);
 		}
 		return createErrorResponse('方法不允许', `不支持的HTTP方法: ${method}`, 405, request);
+	}
+
+	// Email OTP API
+	if (pathname === '/api/email-otp/status') {
+		if (method === 'GET') {
+			return handleEmailOtpStatus(request, env);
+		}
+	}
+	if (pathname === '/api/email-otp/send') {
+		if (method === 'POST') {
+			return handleEmailOtpSend(request, env);
+		}
+	}
+	if (pathname === '/api/email-otp/verify') {
+		if (method === 'POST') {
+			return handleEmailOtpVerify(request, env);
+		}
 	}
 
 	// WebAuthn / Passkey API

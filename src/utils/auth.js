@@ -1017,6 +1017,9 @@ export function requiresAuth(pathname) {
 		'/api/gdrive/oauth/callback',
 		'/api/webauthn/login-options', // WebAuthn 登入 Challenge 生成
 		'/api/webauthn/login', // WebAuthn 登入驗證
+		'/api/email-otp/status', // Email OTP 啟用狀態查詢
+		'/api/email-otp/send', // Email OTP 發送驗證碼
+		'/api/email-otp/verify', // Email OTP 驗證登入
 	];
 
 	// 精確匹配公開路徑

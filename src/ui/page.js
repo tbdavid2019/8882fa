@@ -1710,59 +1710,9 @@ Supports OTPAuth, JSON, CSV, HTML and other formats"
         <strong data-i18n="loginInsecureTitle">Currently Accessing via HTTP</strong>
         <span data-i18n="loginInsecureDesc">Browsers cannot persist login sessions over HTTP. You will be asked for your password repeatedly after login. Please change http:// to https:// in your address bar and reload.</span>
       </div>
-      <form id="loginForm" onsubmit="event.preventDefault(); handleLoginSubmit(); return false;" autocomplete="on">
-      <div class="form-group">
-        <label for="loginToken" data-i18n="loginPasswordLabel">Password</label>
-        <div class="login-password-wrapper">
-          <input type="password" id="loginToken" placeholder="Please enter your password" data-i18n-placeholder="loginPasswordPlaceholder" autocomplete="current-password" name="password">
-          <button
-            type="button"
-            id="loginPasswordToggle"
-            class="login-password-toggle"
-            onclick="toggleLoginPasswordVisibility()"
-            aria-label="Show password"
-            data-i18n-aria-label="setupShowPassword"
-            title="Show password"
-            data-i18n-title="setupShowPassword"
-          >
-            <svg
-              class="login-password-icon login-password-icon-show"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7Zm0 11.5A4.5 4.5 0 1 1 12 7a4.5 4.5 0 0 1 0 9.5Z"
-                fill="currentColor"
-              />
-              <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-            </svg>
-            <svg
-              class="login-password-icon login-password-icon-hide"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M3.3 4.7 2 6l3.1 3.1A13.7 13.7 0 0 0 1 12c1.7 3.9 6 7 11 7 2 0 3.9-.5 5.5-1.3L20.7 21l1.3-1.3L3.3 4.7Zm8.7 12.3c-2.8 0-5-2.2-5-5 0-.8.2-1.6.5-2.3l6.8 6.8c-.7.3-1.5.5-2.3.5Zm0-10c5 0 9.3 3.1 11 7a12 12 0 0 1-3.9 4.7l-2-2a5 5 0 0 0-6.8-6.8l-2-2C9.5 7.3 10.7 7 12 7Z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-        </div>
-        <div class="login-modal-hint" data-i18n="loginHint">Tip: Enter your configured password</div>
-      </div>
-      <div id="loginError" class="login-modal-error" role="alert" aria-live="polite"></div>
-      <div class="button-group login-modal-actions">
-        <button type="button" onclick="window.location.href='/otp'" class="btn btn-secondary login-modal-cancel-btn" data-i18n="cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary login-modal-submit-btn" data-i18n="loginSubmitBtn">Log In</button>
-      </div>
-      </form>
-      <div id="passkeyLoginContainer" class="passkey-login-container" style="display: none;">
-        <div class="login-modal-divider">
-          <span data-i18n="orDivider">OR</span>
-        </div>
-        <button type="button" id="passkeyLoginBtn" class="passkey-login-btn" onclick="handlePasskeyLogin()">
+      <!-- ① 首選：Touch ID / Passkey -->
+      <div id="passkeyLoginContainer" class="passkey-login-container login-tier-primary" style="display: none;">
+        <button type="button" id="passkeyLoginBtn" class="btn btn-primary passkey-login-btn passkey-primary-btn" onclick="handlePasskeyLogin()">
           <svg class="passkey-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 11c0 1.66-1.34 3-3 3s-3-1.34-3-3 1.34-3 3-3 3 1.34 3 3z"/>
             <path d="m11 13 4.5 4.5"/>
@@ -1772,6 +1722,85 @@ Supports OTPAuth, JSON, CSV, HTML and other formats"
           </svg>
           <span data-i18n="loginWithPasskey">Sign in with Touch ID / Passkey</span>
         </button>
+      </div>
+
+      <!-- ② 次選：Email OTP 一次性驗證碼 -->
+      <div id="emailOtpSection" class="email-otp-section">
+        <div class="login-modal-divider">
+          <span data-i18n="loginEmailOtpDivider">Email OTP</span>
+        </div>
+        <div class="form-group email-otp-row">
+          <label for="emailOtpInput" data-i18n="loginEmailLabel">Email</label>
+          <div class="email-otp-input-group">
+            <input type="email" id="emailOtpInput" placeholder="name@example.com" data-i18n-placeholder="loginEmailPlaceholder" autocomplete="email" inputmode="email">
+            <button type="button" id="emailOtpSendBtn" class="btn btn-secondary email-otp-send-btn" onclick="handleEmailOtpSend()" data-i18n="loginSendOtpBtn">Send Code</button>
+          </div>
+        </div>
+        <div id="emailOtpVerifyGroup" class="form-group email-otp-verify-group" style="display: none;">
+          <label for="emailOtpCodeInput" data-i18n="loginEmailCodeLabel">6-Digit Verification Code</label>
+          <div class="email-otp-input-group">
+            <input type="text" id="emailOtpCodeInput" placeholder="000000" maxlength="6" autocomplete="one-time-code" inputmode="numeric">
+            <button type="button" id="emailOtpVerifyBtn" class="btn btn-primary email-otp-verify-btn" onclick="handleEmailOtpVerify()" data-i18n="loginVerifyOtpBtn">Verify &amp; Log In</button>
+          </div>
+        </div>
+        <div id="emailOtpStatus" class="login-modal-hint" style="display: none;" aria-live="polite"></div>
+      </div>
+
+      <div id="loginError" class="login-modal-error" role="alert" aria-live="polite"></div>
+
+      <!-- ③ 最後防線：備用密碼（預設折疊隱藏） -->
+      <details id="loginBackupPasswordDetails" class="login-backup-details">
+        <summary id="loginBackupPasswordSummary" class="login-backup-summary" data-i18n="loginBackupPasswordToggle">Fallback: Use Backup Password</summary>
+        <form id="loginForm" class="login-backup-form" onsubmit="event.preventDefault(); handleLoginSubmit(); return false;" autocomplete="on">
+          <div class="form-group">
+            <label for="loginToken" data-i18n="loginPasswordLabel">Password</label>
+            <div class="login-password-wrapper">
+              <input type="password" id="loginToken" placeholder="Please enter your password" data-i18n-placeholder="loginPasswordPlaceholder" autocomplete="current-password" name="password">
+              <button
+                type="button"
+                id="loginPasswordToggle"
+                class="login-password-toggle"
+                onclick="toggleLoginPasswordVisibility()"
+                aria-label="Show password"
+                data-i18n-aria-label="setupShowPassword"
+                title="Show password"
+                data-i18n-title="setupShowPassword"
+              >
+                <svg
+                  class="login-password-icon login-password-icon-show"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7Zm0 11.5A4.5 4.5 0 1 1 12 7a4.5 4.5 0 0 1 0 9.5Z"
+                    fill="currentColor"
+                  />
+                  <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+                </svg>
+                <svg
+                  class="login-password-icon login-password-icon-hide"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M3.3 4.7 2 6l3.1 3.1A13.7 13.7 0 0 0 1 12c1.7 3.9 6 7 11 7 2 0 3.9-.5 5.5-1.3L20.7 21l1.3-1.3L3.3 4.7Zm8.7 12.3c-2.8 0-5-2.2-5-5 0-.8.2-1.6.5-2.3l6.8 6.8c-.7.3-1.5.5-2.3.5Zm0-10c5 0 9.3 3.1 11 7a12 12 0 0 1-3.9 4.7l-2-2a5 5 0 0 0-6.8-6.8l-2-2C9.5 7.3 10.7 7 12 7Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div class="login-modal-hint" data-i18n="loginHint">Tip: Enter your configured password</div>
+          </div>
+          <div class="button-group login-modal-actions">
+            <button type="submit" class="btn btn-secondary login-modal-submit-btn" data-i18n="loginSubmitBtn">Log In</button>
+          </div>
+        </form>
+      </details>
+
+      <div class="login-modal-footer-cancel">
+        <button type="button" onclick="window.location.href='/otp'" class="btn btn-secondary login-modal-cancel-btn" data-i18n="cancel">Cancel</button>
       </div>
     </div>
   </div>

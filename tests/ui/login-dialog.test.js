@@ -27,6 +27,8 @@ async function createLoginHarness() {
 			type: attributes.type || '',
 			value: attributes.value || '',
 			textContent: '',
+			open: attributes.open !== undefined,
+			disabled: false,
 			style,
 			attributes,
 			classList: {
@@ -64,20 +66,74 @@ describe('login dialog with the generated page DOM', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it('opens, clears old feedback, and focuses the password field', async () => {
+	it('opens, collapses backup password by default, and focuses Email OTP when Passkey is unavailable', async () => {
 		const { context, elements } = await createLoginHarness();
 		const input = elements.get('loginToken');
+		const backupDetails = elements.get('loginBackupPasswordDetails');
 		input.value = 'previous attempt';
 		input.type = 'text';
+		backupDetails.open = true;
 
 		expect(() => context.showLoginModal()).not.toThrow();
 		expect(elements.get('loginModal').style.display).toBe('flex');
 		expect(elements.get('loginModal').classList.contains('show')).toBe(true);
 		expect(elements.get('loginError').style.display).toBe('none');
+		expect(backupDetails.open).toBe(false);
 		expect(input.value).toBe('');
 		expect(input.type).toBe('password');
 		vi.advanceTimersByTime(100);
-		expect(input.focus).toHaveBeenCalledOnce();
+		expect(elements.get('emailOtpInput').focus).toHaveBeenCalledOnce();
+		expect(input.focus).not.toHaveBeenCalled();
+	});
+
+	it('prioritizes Passkey button focus when WebAuthn is available', async () => {
+		const { context, elements } = await createLoginHarness();
+		context.window.PublicKeyCredential = function PublicKeyCredential() {};
+
+		context.showLoginModal();
+		expect(elements.get('passkeyLoginContainer').style.display).toBe('block');
+		vi.advanceTimersByTime(100);
+		expect(elements.get('passkeyLoginBtn').focus).toHaveBeenCalledOnce();
+	});
+
+	it('sends Email OTP and reveals 6-digit verification code input', async () => {
+		const { context, elements, fetch } = await createLoginHarness();
+		elements.get('emailOtpInput').value = 'owner@david888.com';
+		fetch.mockResolvedValue({ ok: true, json: async () => ({ success: true, message: '驗證碼已寄出' }) });
+
+		await expect(context.handleEmailOtpSend()).resolves.toBeUndefined();
+		expect(fetch).toHaveBeenCalledWith(
+			'/api/email-otp/send',
+			expect.objectContaining({
+				method: 'POST',
+				credentials: 'include',
+				body: JSON.stringify({ email: 'owner@david888.com', turnstileToken: null }),
+			}),
+		);
+		expect(elements.get('emailOtpVerifyGroup').style.display).toBe('block');
+		expect(elements.get('emailOtpStatus').style.display).toBe('block');
+		expect(elements.get('emailOtpCodeInput').focus).toHaveBeenCalledOnce();
+	});
+
+	it('verifies 6-digit Email OTP and reloads secrets on success', async () => {
+		const { context, elements, fetch, showCenterToast, loadSecrets } = await createLoginHarness();
+		context.showLoginModal();
+		elements.get('emailOtpInput').value = 'owner@david888.com';
+		elements.get('emailOtpCodeInput').value = '123456';
+		fetch.mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+
+		await expect(context.handleEmailOtpVerify()).resolves.toBeUndefined();
+		expect(fetch).toHaveBeenCalledWith(
+			'/api/email-otp/verify',
+			expect.objectContaining({
+				method: 'POST',
+				credentials: 'include',
+				body: JSON.stringify({ email: 'owner@david888.com', code: '123456' }),
+			}),
+		);
+		expect(showCenterToast).toHaveBeenCalledWith('✅', expect.any(String));
+		expect(loadSecrets).toHaveBeenCalledOnce();
+		expect(elements.get('loginModal').classList.contains('show')).toBe(false);
 	});
 
 	it('shows an empty password error without sending a request', async () => {
