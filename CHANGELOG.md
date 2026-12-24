@@ -4,6 +4,12 @@
 
 ---
 
+## [v2026.12.24] - 2026-12-24
+
+### 變更 (Changed)
+
+- **升級左下角 `⊞ 888` 套件切換器為完整 18 站點分組版本**：於 `src/ui/page.js` 將選單分為「888 生產力套件（7 件套）」與「其他線上服務（11 項：2MD、888news、StockBot、StockQuant、Store Pulse、Font Workbench、WebTalk 333、888a2a-lite、Daily Podcast、奇門遁甲、888ip）」，補上捲動容器、`aria-expanded` 狀態與 `Esc` 關閉支援，維持 2FA 憑證與工作階段完全隔離。
+
 ## [v2026.12.23] - 2026-12-23
 
 ### 新增功能 (Added)
