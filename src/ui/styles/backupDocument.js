@@ -22,7 +22,7 @@ export function getBackupDocumentStyles() {
     .qr-cell { text-align: center; min-width: 120px; }
     .qr-cell img { display: block; width: 96px; height: 96px; margin: 0 auto; background: #fff; }
     .qr-placeholder, .qr-cell-placeholder { color: var(--page-muted); font-size: 12px; }
-    .partial-warning { margin: 16px 0 0; padding: 12px 16px; border: 1px solid var(--page-line); border-left: 3px solid var(--page-warning); border-radius: 4px; background: var(--page-hover); color: var(--page-text); overflow-wrap: anywhere; }
+    .partial-warning { margin: 16px 0 0; padding: 12px 16px; border: 1px solid var(--page-warning); border-radius: 4px; background: var(--page-hover); color: var(--page-text); overflow-wrap: anywhere; }
     .footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--page-line); color: var(--page-muted); font-size: 12px; overflow-wrap: anywhere; }
     .footer a { color: var(--page-brand); text-decoration: none; }
     .footer a:hover { text-decoration: underline; }

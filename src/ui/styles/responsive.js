@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 響應式樣式模組
  * CSS 變數會自動處理顏色主題切換,此檔案僅包含響應式佈局調整
  */
@@ -27,7 +27,7 @@ export function getResponsiveStyles() {
         margin-bottom: 25px;
         background: var(--restore-instructions-bg);
         border-radius: var(--radius-md);
-        border-left: 5px solid var(--restore-instructions-border);
+        border: 1px solid var(--restore-instructions-border);
         box-shadow: 0 2px 8px rgba(255, 152, 0, 0.1);
       }
 
