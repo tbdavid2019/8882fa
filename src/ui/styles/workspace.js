@@ -98,7 +98,7 @@ export function getWorkspaceStyles() {
     .fluent-app > .container { max-width: 1400px; }
     .fluent-app .content { padding: 24px 24px 40px; text-align: left; }
     .fluent-app .search-section { margin-bottom: 24px; }
-    .fluent-app .clock-warning { background: var(--workspace-surface); border: 1px solid var(--workspace-line); border-left: 3px solid var(--workspace-warning); border-radius: 4px; }
+    .fluent-app .clock-warning { background: var(--workspace-surface); border: 1px solid var(--workspace-warning); border-radius: 4px; }
     .fluent-app .clock-warning-icon { color: var(--workspace-warning); display: flex; }
     .fluent-app .search-action-row { gap: 12px; }
     .fluent-app .sort-controls { display: flex; align-items: center; gap: 8px; }

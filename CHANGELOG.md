@@ -4,6 +4,12 @@
 
 ---
 
+## [v2026.12.25] - 2026-12-25
+
+### 變更 (Changed)
+
+- **移除提示與警告卡片左側色條邊框**：移除 `workspace.js`、`setup.js`、`components.js`、`backupDocument.js`、`responsive.js` 與 `modals.js` 中警告橫幅、還原說明、登入警示、進階提示與匯入預覽項目的左側粗色條（`border-left`），改為一致的四週細框線呈現。
+
 ## [v2026.12.24] - 2026-12-24
 
 ### 變更 (Changed)

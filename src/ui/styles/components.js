@@ -10,7 +10,6 @@ export function getComponentStyles() {
       gap: 10px;
       background: var(--warning-light);
       border: 1px solid var(--warning);
-      border-left: 3px solid var(--warning-dark);
       border-radius: var(--radius-sm);
       color: var(--text-primary);
       line-height: 1.45;

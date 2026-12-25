@@ -345,7 +345,7 @@ export function getModalStyles() {
       background: var(--info-light);
       padding: 14px 16px;
       border-radius: var(--radius-sm);
-      border-left: 4px solid var(--border-focus);
+      border: 1px solid var(--border-focus);
       margin-top: 15px;
       line-height: 1.5;
       box-shadow: var(--shadow-sm);
@@ -580,7 +580,7 @@ export function getModalStyles() {
 
     .login-insecure-warning {
       background: var(--danger-light);
-      border-left: 4px solid var(--danger-dark);
+      border: 1px solid var(--danger-dark);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
       margin-bottom: 20px;
@@ -1080,19 +1080,16 @@ export function getModalStyles() {
     .import-preview-item.valid {
       border-color: var(--success);
       background: var(--success-light);
-      border-left: 4px solid var(--success);
     }
 
     .import-preview-item.invalid {
       border-color: var(--danger-darker);
       background: var(--danger-light);
-      border-left: 4px solid var(--danger-darker);
     }
 
     .import-preview-item.skipped {
       border-color: var(--warning);
       background: var(--warning-light);
-      border-left: 4px solid var(--warning);
       opacity: 0.8;
     }
 

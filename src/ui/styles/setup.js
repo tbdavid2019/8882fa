@@ -88,8 +88,8 @@ export function getSetupStyles() {
     .security-notice { background: var(--setup-bg); color: var(--setup-muted); }
     .security-notice strong, .insecure-warning strong { display: block; font-size: 14px; font-weight: 600; line-height: 20px; margin-bottom: 4px; }
     .security-notice strong { color: var(--setup-text); }
-    .insecure-warning, .error-message { background: var(--setup-danger-bg); color: var(--setup-danger); border-left: 3px solid var(--setup-danger); }
-    .success-message { background: var(--setup-success-bg); color: var(--setup-success); border-left: 3px solid var(--setup-success); }
+    .insecure-warning, .error-message { background: var(--setup-danger-bg); color: var(--setup-danger); border-color: var(--setup-danger); }
+    .success-message { background: var(--setup-success-bg); color: var(--setup-success); border-color: var(--setup-success); }
     .error-message, .success-message { display: none; font-size: 14px; line-height: 20px; }
     .form-group { margin-bottom: 20px; }
     .form-label { display: block; font-weight: 600; margin-bottom: 6px; }
