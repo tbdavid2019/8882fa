@@ -6,6 +6,7 @@
 import { getSetupStyles } from './styles/setup.js';
 import { dialogIcon } from './dialogIcons.js';
 import { LOCALES } from './locales/index.js';
+import { getImeGuardCode } from './scripts/utils.js';
 
 /**
  * 建立首次設定頁面
@@ -143,6 +144,12 @@ export async function createSetupPage() {
   </main>
 
   <script>
+    ${getImeGuardCode()}
+    const setupFormEl = document.getElementById('setupForm');
+    if (typeof guardFormImeSubmit === 'function') {
+      guardFormImeSubmit(setupFormEl);
+    }
+
     const I18N = ${JSON.stringify(setupLocales)};
     let currentLang = 'en';
 
@@ -330,7 +337,12 @@ export async function createSetupPage() {
 
     // 處理表單提交
     async function handleSetup(event) {
-      event.preventDefault();
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      if (typeof isImeComposing === 'function' && isImeComposing(event)) {
+        return;
+      }
 
       const password = document.getElementById('password').value;
       const confirmPassword = document.getElementById('confirmPassword').value;

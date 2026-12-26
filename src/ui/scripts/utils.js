@@ -2,15 +2,453 @@ import { getDialogIconCode } from '../dialogIcons.js';
 
 /**
  * Utils 工具函式模組
- * 包含各種通用實用函式
+ * 包含各種通用實用函式與 IME（中文輸入法）組字防護工具
  */
+
+/** Safari 等瀏覽器在 compositionend 後緊接派發 Enter/Escape 的寬限時間窗（毫秒） */
+export const IME_COMPOSITION_END_GRACE_MS = 100;
+
+/**
+ * 判斷按鍵事件是否為 Enter 或 Escape
+ * @param {KeyboardEvent|Object|null|undefined} event - 鍵盤事件
+ * @returns {boolean}
+ */
+export function isImeEnterOrEscapeKey(event) {
+	if (!event) {
+		return false;
+	}
+	return event.key === 'Enter' || event.key === 'Escape' || event.keyCode === 13 || event.keyCode === 27;
+}
+
+/**
+ * 判斷是否為純修飾鍵（不應清除 compositionend 後的保護時間窗）
+ * @param {KeyboardEvent|Object|null|undefined} event - 鍵盤事件
+ * @returns {boolean}
+ */
+export function isImeModifierOnlyKey(event) {
+	if (!event || typeof event.key !== 'string') {
+		return false;
+	}
+	return ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock'].includes(event.key);
+}
+
+/**
+ * 判斷元素是否為表單內的單行輸入欄位（按 Enter 會觸發原生表單提交）
+ * @param {HTMLElement|Object|null|undefined} element - 目標元素
+ * @returns {boolean}
+ */
+export function isSingleLineFormInput(element) {
+	if (!element || typeof element.tagName !== 'string') {
+		return false;
+	}
+	if (element.tagName.toUpperCase() !== 'INPUT') {
+		return false;
+	}
+	const type = typeof element.type === 'string' && element.type ? element.type.toLowerCase() : 'text';
+	return !['button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file', 'hidden'].includes(type);
+}
+
+/**
+ * 建立 IME 組字狀態防護器，同時支援：
+ * 1. event.isComposing
+ * 2. event.keyCode === 229 / which === 229 / key === 'Process'
+ * 3. compositionstart / compositionupdate / compositionend 狀態追蹤
+ * 4. Safari compositionend 後短時間窗內緊接派發 Enter / Escape 的單次消費防護
+ *
+ * @param {Object} [options]
+ * @param {number} [options.graceMs=100] - compositionend 後的寬限毫秒數
+ * @param {Function} [options.now] - 自訂時間函式（預設 Date.now）
+ * @returns {Object} IME 防護器實例
+ */
+export function createImeGuard(options = {}) {
+	const graceMs = Number.isFinite(options.graceMs) && options.graceMs >= 0 ? options.graceMs : IME_COMPOSITION_END_GRACE_MS;
+	const now = typeof options.now === 'function' ? options.now : () => Date.now();
+	let isComposing = false;
+	let lastCompositionEndAt = 0;
+	const consumedEvents = typeof WeakSet === 'function' ? new WeakSet() : null;
+	let lastConsumedEvent = null;
+
+	function handleCompositionStart() {
+		isComposing = true;
+		lastCompositionEndAt = 0;
+	}
+
+	function handleCompositionUpdate() {
+		isComposing = true;
+	}
+
+	function handleCompositionEnd() {
+		isComposing = false;
+		lastCompositionEndAt = now();
+	}
+
+	function reset() {
+		isComposing = false;
+		lastCompositionEndAt = 0;
+		lastConsumedEvent = null;
+	}
+
+	function isImeComposing(event) {
+		if (!event) {
+			return isComposing;
+		}
+		if ((consumedEvents && typeof event === 'object' && consumedEvents.has(event)) || lastConsumedEvent === event) {
+			return true;
+		}
+		if (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process' || isComposing) {
+			return true;
+		}
+		if (isImeEnterOrEscapeKey(event) && event.type !== 'keyup' && lastCompositionEndAt > 0) {
+			const elapsed = now() - lastCompositionEndAt;
+			if (elapsed >= 0 && elapsed <= graceMs) {
+				// 單次消費：同一事件物件在冒泡鏈上的多個監聽器皆視為被防護，
+				// 同時重置時間窗，避免誤擋緊接的下一次手動 Enter / Escape。
+				lastCompositionEndAt = 0;
+				if (typeof event === 'object') {
+					if (consumedEvents) {
+						consumedEvents.add(event);
+					}
+					lastConsumedEvent = event;
+				}
+				return true;
+			}
+			lastCompositionEndAt = 0;
+		}
+		return false;
+	}
+
+	function handleDocumentKeydown(event) {
+		if (!event) {
+			return false;
+		}
+		if (
+			!isComposing &&
+			lastCompositionEndAt > 0 &&
+			event.isComposing !== true &&
+			event.keyCode !== 229 &&
+			event.which !== 229 &&
+			event.key !== 'Process' &&
+			!isImeEnterOrEscapeKey(event) &&
+			!isImeModifierOnlyKey(event)
+		) {
+			// 使用者在 compositionend 後已輸入其他非控制按鍵，代表組字確實結束
+			lastCompositionEndAt = 0;
+		}
+		if ((event.key === 'Enter' || event.keyCode === 13) && event.target && isSingleLineFormInput(event.target)) {
+			const form = typeof event.target.closest === 'function' ? event.target.closest('form') : null;
+			if (form && isImeComposing(event)) {
+				if (typeof event.preventDefault === 'function') {
+					event.preventDefault();
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	return {
+		handleCompositionStart,
+		handleCompositionUpdate,
+		handleCompositionEnd,
+		handleDocumentKeydown,
+		isImeComposing,
+		isComposingNow: () => isComposing,
+		reset,
+	};
+}
+
+/**
+ * 檢查事件是否處於 IME 組字防護狀態（可選傳入自訂 guard 實例）
+ * @param {Event|Object|null|undefined} event - 事件物件
+ * @param {Object} [guard] - createImeGuard 建立的實例
+ * @returns {boolean}
+ */
+export function isImeComposingEvent(event, guard = null) {
+	if (guard && typeof guard.isImeComposing === 'function') {
+		return guard.isImeComposing(event);
+	}
+	return Boolean(event && (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process'));
+}
+
+const __guardedForms = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+/**
+ * 為表單掛載 IME 組字期間按 Enter 防止原生 submit 的防護
+ * @param {HTMLFormElement|Object|null|undefined} form - 目標表單元素
+ * @param {Object} [options]
+ * @param {Object} [options.guard] - IME 防護器實例
+ * @param {boolean} [options.guardSubmit=true] - 是否同時於 submit 階段攔截組字中提交
+ * @returns {boolean} 是否成功掛載
+ */
+export function guardFormImeSubmit(form, options = {}) {
+	if (!form || typeof form.addEventListener !== 'function') {
+		return false;
+	}
+	if (__guardedForms) {
+		if (__guardedForms.has(form)) {
+			return false;
+		}
+		__guardedForms.add(form);
+	} else if (form.__imeSubmitGuarded) {
+		return false;
+	} else {
+		form.__imeSubmitGuarded = true;
+	}
+
+	const guard = options.guard || createImeGuard();
+	const checkIme = (event) => (typeof guard.isImeComposing === 'function' ? guard.isImeComposing(event) : isImeComposingEvent(event));
+
+	form.addEventListener('keydown', function (event) {
+		if (!event || (event.key !== 'Enter' && event.keyCode !== 13)) {
+			return;
+		}
+		if (event.target && event.target.tagName && !isSingleLineFormInput(event.target)) {
+			return;
+		}
+		if (checkIme(event)) {
+			if (typeof event.preventDefault === 'function') {
+				event.preventDefault();
+			}
+		}
+	});
+
+	if (options.guardSubmit !== false) {
+		form.addEventListener(
+			'submit',
+			function (event) {
+				if (checkIme(event)) {
+					if (event && typeof event.preventDefault === 'function') {
+						event.preventDefault();
+					}
+					if (event && typeof event.stopImmediatePropagation === 'function') {
+						event.stopImmediatePropagation();
+					}
+				}
+			},
+			true,
+		);
+	}
+
+	return true;
+}
+
+/**
+ * 獲取共用 IME 防護工具前端腳本（可用於主頁面、首次設定頁與快速 OTP 頁）
+ * @returns {string} 前端可用的 JavaScript 程式碼
+ */
+export function getImeGuardCode() {
+	return `
+    // ==================== IME（中文輸入法）組字防護工具 ====================
+    const IME_COMPOSITION_END_GRACE_MS = ${IME_COMPOSITION_END_GRACE_MS};
+
+    function isImeEnterOrEscapeKey(event) {
+      if (!event) return false;
+      return event.key === 'Enter' || event.key === 'Escape' || event.keyCode === 13 || event.keyCode === 27;
+    }
+
+    function isImeModifierOnlyKey(event) {
+      if (!event || typeof event.key !== 'string') return false;
+      return ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock'].includes(event.key);
+    }
+
+    function isSingleLineFormInput(element) {
+      if (!element || typeof element.tagName !== 'string') return false;
+      if (element.tagName.toUpperCase() !== 'INPUT') return false;
+      const type = typeof element.type === 'string' && element.type ? element.type.toLowerCase() : 'text';
+      return !['button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file', 'hidden'].includes(type);
+    }
+
+    function createImeGuard(options) {
+      const opts = options || {};
+      const graceMs = Number.isFinite(opts.graceMs) && opts.graceMs >= 0 ? opts.graceMs : IME_COMPOSITION_END_GRACE_MS;
+      const now = typeof opts.now === 'function' ? opts.now : function() { return Date.now(); };
+      let isComposing = false;
+      let lastCompositionEndAt = 0;
+      const consumedEvents = typeof WeakSet === 'function' ? new WeakSet() : null;
+      let lastConsumedEvent = null;
+
+      function handleCompositionStart() {
+        isComposing = true;
+        lastCompositionEndAt = 0;
+      }
+
+      function handleCompositionUpdate() {
+        isComposing = true;
+      }
+
+      function handleCompositionEnd() {
+        isComposing = false;
+        lastCompositionEndAt = now();
+      }
+
+      function reset() {
+        isComposing = false;
+        lastCompositionEndAt = 0;
+        lastConsumedEvent = null;
+      }
+
+      function checkImeComposing(event) {
+        if (!event) return isComposing;
+        if ((consumedEvents && typeof event === 'object' && consumedEvents.has(event)) || lastConsumedEvent === event) {
+          return true;
+        }
+        if (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process' || isComposing) {
+          return true;
+        }
+        if (isImeEnterOrEscapeKey(event) && event.type !== 'keyup' && lastCompositionEndAt > 0) {
+          const elapsed = now() - lastCompositionEndAt;
+          if (elapsed >= 0 && elapsed <= graceMs) {
+            lastCompositionEndAt = 0;
+            if (typeof event === 'object') {
+              if (consumedEvents) consumedEvents.add(event);
+              lastConsumedEvent = event;
+            }
+            return true;
+          }
+          lastCompositionEndAt = 0;
+        }
+        return false;
+      }
+
+      function handleDocumentKeydown(event) {
+        if (!event) return false;
+        if (
+          !isComposing &&
+          lastCompositionEndAt > 0 &&
+          event.isComposing !== true &&
+          event.keyCode !== 229 &&
+          event.which !== 229 &&
+          event.key !== 'Process' &&
+          !isImeEnterOrEscapeKey(event) &&
+          !isImeModifierOnlyKey(event)
+        ) {
+          lastCompositionEndAt = 0;
+        }
+        if ((event.key === 'Enter' || event.keyCode === 13) && event.target && isSingleLineFormInput(event.target)) {
+          const form = typeof event.target.closest === 'function' ? event.target.closest('form') : null;
+          if (form && checkImeComposing(event)) {
+            if (typeof event.preventDefault === 'function') {
+              event.preventDefault();
+            }
+            return true;
+          }
+        }
+        return false;
+      }
+
+      return {
+        handleCompositionStart: handleCompositionStart,
+        handleCompositionUpdate: handleCompositionUpdate,
+        handleCompositionEnd: handleCompositionEnd,
+        handleDocumentKeydown: handleDocumentKeydown,
+        isImeComposing: checkImeComposing,
+        isComposingNow: function() { return isComposing; },
+        reset: reset
+      };
+    }
+
+    const __globalImeGuard = (typeof window !== 'undefined' && window.__globalImeGuard)
+      ? window.__globalImeGuard
+      : createImeGuard();
+
+    function isImeComposing(event) {
+      return __globalImeGuard.isImeComposing(event);
+    }
+
+    function isImeComposingEvent(event, guard) {
+      if (guard && typeof guard.isImeComposing === 'function') {
+        return guard.isImeComposing(event);
+      }
+      return __globalImeGuard.isImeComposing(event);
+    }
+
+    const __imeGuardedForms = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+    function guardFormImeSubmit(form, options) {
+      if (!form || typeof form.addEventListener !== 'function') return false;
+      if (__imeGuardedForms) {
+        if (__imeGuardedForms.has(form)) return false;
+        __imeGuardedForms.add(form);
+      } else if (form.__imeSubmitGuarded) {
+        return false;
+      } else {
+        form.__imeSubmitGuarded = true;
+      }
+
+      const opts = options || {};
+      const guard = opts.guard || __globalImeGuard;
+
+      form.addEventListener('keydown', function(event) {
+        if (!event || (event.key !== 'Enter' && event.keyCode !== 13)) return;
+        if (event.target && event.target.tagName && !isSingleLineFormInput(event.target)) return;
+        if (guard.isImeComposing(event)) {
+          if (typeof event.preventDefault === 'function') {
+            event.preventDefault();
+          }
+        }
+      });
+
+      if (opts.guardSubmit !== false) {
+        form.addEventListener('submit', function(event) {
+          if (guard.isImeComposing(event)) {
+            if (event && typeof event.preventDefault === 'function') {
+              event.preventDefault();
+            }
+            if (event && typeof event.stopImmediatePropagation === 'function') {
+              event.stopImmediatePropagation();
+            }
+          }
+        }, true);
+      }
+
+      return true;
+    }
+
+    function initGlobalImeGuard() {
+      if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+      if (typeof window !== 'undefined' && window.__imeGuardInitialized) return;
+      if (typeof window !== 'undefined') {
+        window.__imeGuardInitialized = true;
+      }
+      document.addEventListener('compositionstart', function() {
+        __globalImeGuard.handleCompositionStart();
+      }, true);
+      document.addEventListener('compositionupdate', function() {
+        __globalImeGuard.handleCompositionUpdate();
+      }, true);
+      document.addEventListener('compositionend', function() {
+        __globalImeGuard.handleCompositionEnd();
+      }, true);
+      document.addEventListener('keydown', function(event) {
+        __globalImeGuard.handleDocumentKeydown(event);
+      }, true);
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('blur', function() {
+          __globalImeGuard.reset();
+        });
+      }
+    }
+
+    initGlobalImeGuard();
+
+    if (typeof window !== 'undefined') {
+      window.__globalImeGuard = __globalImeGuard;
+      window.createImeGuard = createImeGuard;
+      window.isImeComposing = isImeComposing;
+      window.isImeComposingEvent = isImeComposingEvent;
+      window.isSingleLineFormInput = isSingleLineFormInput;
+      window.guardFormImeSubmit = guardFormImeSubmit;
+      window.initGlobalImeGuard = initGlobalImeGuard;
+    }
+  `;
+}
 
 /**
  * 獲取 Utils 相關程式碼
  * @returns {string} Utils JavaScript 程式碼
  */
 export function getUtilsCode() {
-	return `${getDialogIconCode()}
+	return `${getDialogIconCode()}${getImeGuardCode()}
     // ========== 工具函式模組 ==========
 
     // ==================== 第三方指令碼按需載入 ====================
@@ -201,6 +639,9 @@ export function getUtilsCode() {
         function onConfirm() { cleanup(true); }
         function onOverlay(e) { if (e.target === modal) cleanup(false); }
         function onKey(e) {
+          if (isImeComposing(e)) {
+            return;
+          }
           if (e.key === 'Escape') {
             e.preventDefault();
             cleanup(false);

@@ -333,6 +333,9 @@ export function getUICode() {
 
     // ESC鍵關閉選單
     document.addEventListener('keydown', function(event) {
+      if (typeof isImeComposing === 'function' ? isImeComposing(event) : Boolean(event && (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process'))) {
+        return;
+      }
       if (event.key === 'Escape') {
         closeActionMenu();
       }

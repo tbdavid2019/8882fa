@@ -22,8 +22,38 @@ export function getSearchCode() {
     const VALID_GROUPED_ITEM_SORT_TYPES = ['oldest-first', 'newest-first', 'account-asc', 'account-desc'];
     const SEARCH_FILTER_DEBOUNCE_MS = 130;
     let searchFilterTimer = null;
+    let isSearchComposing = false;
+    let hasDeferredSearchFilter = false;
     let sortMenuLayoutFrame = null;
     let sortMenuResizeObserver = null;
+
+    function isSearchImeComposing(event) {
+      if (isSearchComposing) {
+        return true;
+      }
+      if (typeof isImeComposing === 'function') {
+        return isImeComposing(event);
+      }
+      return Boolean(event && (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process'));
+    }
+
+    function handleSearchCompositionStart() {
+      isSearchComposing = true;
+      hasDeferredSearchFilter = false;
+      if (searchFilterTimer !== null) {
+        clearTimeout(searchFilterTimer);
+        searchFilterTimer = null;
+      }
+    }
+
+    function handleSearchCompositionEnd(value) {
+      isSearchComposing = false;
+      const hasQuery = Boolean(String(value || '').trim()) || Boolean(currentSearchQuery);
+      if (hasDeferredSearchFilter || hasQuery) {
+        hasDeferredSearchFilter = false;
+        scheduleSecretFilter(value);
+      }
+    }
 
     function normalizeViewMode(value) {
       return VALID_VIEW_MODES.includes(value) ? value : 'grouped';
@@ -287,12 +317,19 @@ export function getSearchCode() {
         }
       });
       document.addEventListener('keydown', (e) => {
+        if (typeof isImeComposing === 'function' ? isImeComposing(e) : Boolean(e && (e.isComposing === true || e.keyCode === 229 || eventKeyProcess(e)))) {
+          return;
+        }
         if (e.key !== 'Escape') return;
         const dropdown = document.getElementById('sortDropdown');
         if (dropdown && dropdown.hasAttribute('open')) {
           closeSortDropdown(true);
         }
       });
+    }
+
+    function eventKeyProcess(e) {
+      return Boolean(e && (e.which === 229 || e.key === 'Process'));
     }
 
     // 儲存排序選擇到 localStorage
@@ -312,7 +349,18 @@ export function getSearchCode() {
     }
 
     // 搜尋過濾功能
-    function scheduleSecretFilter(query) {
+    function scheduleSecretFilter(query, event) {
+      const activeEvent = event || (typeof window !== 'undefined' ? window.event : undefined);
+      if (isSearchImeComposing(activeEvent)) {
+        hasDeferredSearchFilter = true;
+        if (searchFilterTimer !== null) {
+          clearTimeout(searchFilterTimer);
+          searchFilterTimer = null;
+        }
+        return;
+      }
+      hasDeferredSearchFilter = false;
+
       if (searchFilterTimer !== null) {
         clearTimeout(searchFilterTimer);
         searchFilterTimer = null;
@@ -390,6 +438,8 @@ export function getSearchCode() {
 
     // 清除搜尋
     function clearSearch() {
+      isSearchComposing = false;
+      hasDeferredSearchFilter = false;
       if (searchFilterTimer !== null) {
         clearTimeout(searchFilterTimer);
         searchFilterTimer = null;

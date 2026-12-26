@@ -22,11 +22,13 @@ export function getSettingsCode() {
     const numericPreferences = {
       jwtExpiryDays: {
         inputId: 'settingsJwtExpiryDays', resultId: 'settingsJwtExpiryResult', min: 1, max: 365,
-        version: 0, dirty: false, savedValue: null, timer: null, saving: null
+        version: 0, dirty: false, savedValue: null, timer: null, saving: null,
+        composing: false, deferredInput: false, lastCompositionEndAt: 0
       },
       maxBackups: {
         inputId: 'settingsMaxBackups', resultId: 'settingsMaxBackupsResult', min: 0, max: 1000,
-        version: 0, dirty: false, savedValue: null, timer: null, saving: null
+        version: 0, dirty: false, savedValue: null, timer: null, saving: null,
+        composing: false, deferredInput: false, lastCompositionEndAt: 0
       }
     };
 
@@ -483,10 +485,90 @@ export function getSettingsCode() {
         : ((typeof t === 'function' ? t('maxBackupsSavedLimit', { value }) : null) || ('Saved, keeping latest ' + value + ' backups'));
     }
 
+    const NUMERIC_IME_GRACE_MS = 100;
+
+    function isNumericPreferenceImeComposing(event, key) {
+      const state = numericPreferences[key];
+      if (state && state.composing) {
+        return true;
+      }
+      if (typeof isImeComposing === 'function' && isImeComposing(event)) {
+        return true;
+      }
+      if (!event) {
+        return false;
+      }
+      if (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process') {
+        return true;
+      }
+      const isEnterOrEscape = event.key === 'Enter' || event.key === 'Escape' || event.keyCode === 13 || event.keyCode === 27;
+      if (state && isEnterOrEscape && event.type !== 'keyup' && state.lastCompositionEndAt > 0) {
+        const elapsed = Date.now() - state.lastCompositionEndAt;
+        state.lastCompositionEndAt = 0;
+        if (elapsed >= 0 && elapsed <= NUMERIC_IME_GRACE_MS) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function handleNumericPreferenceCompositionStart(key) {
+      const state = numericPreferences[key];
+      if (!state) return;
+      state.composing = true;
+      state.deferredInput = false;
+      state.lastCompositionEndAt = 0;
+      if (state.timer !== null) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+    }
+
+    function handleNumericPreferenceCompositionEnd(key) {
+      const state = numericPreferences[key];
+      if (!state) return;
+      state.composing = false;
+      state.lastCompositionEndAt = Date.now();
+      if (state.deferredInput) {
+        state.deferredInput = false;
+        scheduleNumericPreferenceSave(key);
+      }
+    }
+
+    function handleNumericPreferenceInput(key, event) {
+      const state = numericPreferences[key];
+      if (isNumericPreferenceImeComposing(event, key)) {
+        if (state) state.deferredInput = true;
+        return;
+      }
+      if (state) state.deferredInput = false;
+      scheduleNumericPreferenceSave(key);
+    }
+
+    function handleNumericPreferenceKeydown(key, event) {
+      if (isNumericPreferenceImeComposing(event, key)) {
+        if (event && (event.key === 'Enter' || event.keyCode === 13) && typeof event.preventDefault === 'function') {
+          event.preventDefault();
+        }
+        return;
+      }
+      if (event && event.key === 'Enter') {
+        if (typeof event.preventDefault === 'function') {
+          event.preventDefault();
+        }
+        return saveNumericPreference(key);
+      }
+    }
+
     // Input events debounce typing and spinner changes. Blur and Enter flush
     // immediately; loading a value programmatically never schedules a save.
-    function scheduleNumericPreferenceSave(key) {
+    function scheduleNumericPreferenceSave(key, event) {
       const state = numericPreferences[key];
+      if (isNumericPreferenceImeComposing(event, key)) {
+        if (state) state.deferredInput = true;
+        return;
+      }
+      if (state) state.deferredInput = false;
       state.version += 1;
       state.dirty = true;
       if (state.timer !== null) clearTimeout(state.timer);

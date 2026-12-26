@@ -181,6 +181,12 @@ export function getCoreCode() {
           initFABDrag();
         }
 
+        // 為主要表單掛載 IME 組字期間 Enter 防護
+        if (typeof guardFormImeSubmit === 'function') {
+          guardFormImeSubmit(document.getElementById('secretForm'));
+          guardFormImeSubmit(document.getElementById('loginForm'));
+        }
+
         // 頁面載入後立即重新整理所有OTP，確保時間同步
         setTimeout(() => {
           if (secrets && secrets.length > 0) {
@@ -933,8 +939,15 @@ export function getCoreCode() {
       return nearest;
     }
 
+    function isCoreImeComposing(event) {
+      if (typeof isImeComposing === 'function') {
+        return isImeComposing(event);
+      }
+      return Boolean(event && (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process'));
+    }
+
     function handleCardArrowKey(event) {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing ||
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isCoreImeComposing(event) ||
           !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return false;
       const target = event.target;
       if (!target || typeof target.closest !== 'function' ||
@@ -1117,7 +1130,12 @@ export function getCoreCode() {
     }
     
     async function handleSubmit(event) {
-      event.preventDefault();
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      if (isCoreImeComposing(event)) {
+        return;
+      }
 
       const name = document.getElementById('secretName').value.trim();
       const account = document.getElementById('secretService').value.trim();
@@ -1253,6 +1271,7 @@ export function getCoreCode() {
 
     // 鍵盤快捷鍵
     document.addEventListener('keydown', function(e) {
+      if (isCoreImeComposing(e)) return;
       if (handleCardArrowKey(e)) return;
       if (e.key === 'Escape') {
         const openCardMenu = document.querySelector('.card-menu-dropdown.show');

@@ -252,6 +252,11 @@ export function getAuthCode() {
         }
       }, 100);
 
+      const loginForm = document.getElementById('loginForm');
+      if (loginForm && typeof guardFormImeSubmit === 'function') {
+        guardFormImeSubmit(loginForm);
+      }
+
       // 回車鍵提交由 <form> 原生 submit 事件處理（loginForm 的 onsubmit）
     }
 
@@ -385,7 +390,10 @@ export function getAuthCode() {
     }
 
     // 處理登入提交
-    async function handleLoginSubmit() {
+    async function handleLoginSubmit(event) {
+      if (typeof isImeComposing === 'function' ? isImeComposing(event) : Boolean(event && (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process'))) {
+        return;
+      }
       const tokenInput = document.getElementById('loginToken');
       const errorDiv = document.getElementById('loginError');
       const credential = tokenInput ? tokenInput.value.trim() : '';

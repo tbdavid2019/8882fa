@@ -2,6 +2,7 @@ import { dialogIcon } from './dialogIcons.js';
 import { getStandaloneHead } from './standalone.js';
 import { getQuickOtpScript } from './scripts/quickOtp.js';
 import { getQuickOtpStyles } from './styles/quickOtp.js';
+import { getImeGuardCode } from './scripts/utils.js';
 
 /** Public entry form; API clients still receive the plain-text usage response. */
 export function createOtpEntryPage() {
@@ -32,8 +33,18 @@ export function createOtpEntryPage() {
     </nav>
   </main>
   <script>
-    document.getElementById('otpEntryForm').addEventListener('submit', function (event) {
-      event.preventDefault();
+    ${getImeGuardCode()}
+    const otpEntryForm = document.getElementById('otpEntryForm');
+    if (typeof guardFormImeSubmit === 'function') {
+      guardFormImeSubmit(otpEntryForm, { guardSubmit: false });
+    }
+    otpEntryForm.addEventListener('submit', function (event) {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      if (typeof isImeComposing === 'function' && isImeComposing(event)) {
+        return;
+      }
       const secret = document.getElementById('s').value.trim().replace(/\\s+/g, '');
       if (secret) location.href = '/otp/' + encodeURIComponent(secret);
     });

@@ -27,9 +27,51 @@ export function getImportUICode() {
 
     // 自動預覽防抖計時器
     let autoPreviewTimer = null;
+    let isImportComposing = false;
+    let hasDeferredImportPreview = false;
+
+    function isImportImeComposing(event) {
+      if (isImportComposing) {
+        return true;
+      }
+      if (typeof isImeComposing === 'function') {
+        return isImeComposing(event);
+      }
+      return Boolean(event && (event.isComposing === true || event.keyCode === 229 || event.which === 229 || event.key === 'Process'));
+    }
+
+    function handleImportCompositionStart() {
+      isImportComposing = true;
+      hasDeferredImportPreview = false;
+      if (autoPreviewTimer) {
+        clearTimeout(autoPreviewTimer);
+        autoPreviewTimer = null;
+      }
+    }
+
+    function handleImportCompositionEnd() {
+      isImportComposing = false;
+      const textarea = typeof document !== 'undefined' ? document.getElementById('importText') : null;
+      const hasText = Boolean(textarea && textarea.value && textarea.value.trim());
+      if (hasDeferredImportPreview || hasText || importPreviewData.length > 0) {
+        hasDeferredImportPreview = false;
+        autoPreviewImport();
+      }
+    }
 
     // 自動預覽匯入（帶防抖）
-    function autoPreviewImport() {
+    function autoPreviewImport(event) {
+      const activeEvent = event || (typeof window !== 'undefined' ? window.event : undefined);
+      if (isImportImeComposing(activeEvent)) {
+        hasDeferredImportPreview = true;
+        if (autoPreviewTimer) {
+          clearTimeout(autoPreviewTimer);
+          autoPreviewTimer = null;
+        }
+        return;
+      }
+      hasDeferredImportPreview = false;
+
       // 清除之前的計時器
       if (autoPreviewTimer) {
         clearTimeout(autoPreviewTimer);
@@ -106,6 +148,13 @@ export function getImportUICode() {
       if (textarea) {
         textarea.value = '';
         textarea.classList.remove('has-content');
+      }
+
+      isImportComposing = false;
+      hasDeferredImportPreview = false;
+      if (autoPreviewTimer) {
+        clearTimeout(autoPreviewTimer);
+        autoPreviewTimer = null;
       }
 
       // 隱藏預覽並停用匯入按鈕
@@ -257,6 +306,8 @@ export function getImportUICode() {
     }
 
     function showImportModal() {
+      isImportComposing = false;
+      hasDeferredImportPreview = false;
       showModal('importModal', () => {
         // 清空文本輸入框
         const textarea = document.getElementById('importText');
@@ -287,6 +338,8 @@ export function getImportUICode() {
 
     // 隱藏匯入模態框
     function hideImportModal() {
+      isImportComposing = false;
+      hasDeferredImportPreview = false;
       // 清除自動預覽計時器
       if (autoPreviewTimer) {
         clearTimeout(autoPreviewTimer);

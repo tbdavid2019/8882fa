@@ -252,6 +252,8 @@ function getHTMLBody() {
                    placeholder="Search service or account"
                    data-i18n-placeholder="searchInputPlaceholder"
                    oninput="scheduleSecretFilter(this.value)"
+                   oncompositionstart="handleSearchCompositionStart()"
+                   oncompositionend="handleSearchCompositionEnd(this.value)"
                    autocomplete="off"
                    autocorrect="off"
                    autocapitalize="off"
@@ -517,7 +519,9 @@ function getHTMLBody() {
 
 Supports OTPAuth, JSON, CSV, HTML and other formats"
                   autocomplete="off"
-                  oninput="autoPreviewImport()"
+                  oninput="autoPreviewImport(typeof event !== 'undefined' ? event : undefined)"
+                  oncompositionstart="handleImportCompositionStart()"
+                  oncompositionend="handleImportCompositionEnd()"
                   ondragover="handleDragOver(event)"
                   ondragleave="handleDragLeave(event)"
                   ondrop="handleFileDrop(event)"></textarea>
@@ -1355,7 +1359,7 @@ Supports OTPAuth, JSON, CSV, HTML and other formats"
               <h3 class="settings-section-title" data-i18n="jwtExpiryTitle">Session Expiry</h3>
               <p class="settings-desc" data-i18n="jwtExpiryDesc">Number of days login session is preserved. Changes auto-save and apply on next login.</p>
               <div class="settings-inline-group">
-                <input type="number" aria-label="Session validity period in days" data-i18n-aria-label="jwtExpiryAriaLabel" aria-describedby="settingsJwtExpiryResult" id="settingsJwtExpiryDays" class="settings-input" min="1" max="365" step="1" value="30" oninput="scheduleNumericPreferenceSave('jwtExpiryDays')" onblur="saveJwtExpiryDays()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveJwtExpiryDays(); }" />
+                <input type="number" aria-label="Session validity period in days" data-i18n-aria-label="jwtExpiryAriaLabel" aria-describedby="settingsJwtExpiryResult" id="settingsJwtExpiryDays" class="settings-input" min="1" max="365" step="1" value="30" oninput="handleNumericPreferenceInput('jwtExpiryDays', typeof event !== 'undefined' ? event : undefined)" oncompositionstart="handleNumericPreferenceCompositionStart('jwtExpiryDays')" oncompositionend="handleNumericPreferenceCompositionEnd('jwtExpiryDays')" onblur="saveJwtExpiryDays()" onkeydown="handleNumericPreferenceKeydown('jwtExpiryDays', typeof event !== 'undefined' ? event : undefined)" />
                 <span class="settings-unit" data-i18n="jwtExpiryUnit">days</span>
               </div>
               <p id="settingsJwtExpiryResult" class="settings-result" role="status" aria-live="polite" style="display:none;"></p>
@@ -1365,7 +1369,7 @@ Supports OTPAuth, JSON, CSV, HTML and other formats"
               <h3 class="settings-section-title" data-i18n="maxBackupsTitle">Max Backup Retention</h3>
               <p class="settings-desc" data-i18n="maxBackupsDesc">Maximum backups kept during auto cleanup. Auto-saves on change. 0 means unlimited.</p>
               <div class="settings-inline-group">
-                <input type="number" aria-label="Max backup retention count" data-i18n-aria-label="maxBackupsAriaLabel" aria-describedby="settingsMaxBackupsResult" id="settingsMaxBackups" class="settings-input" min="0" max="1000" step="1" value="100" oninput="scheduleNumericPreferenceSave('maxBackups')" onblur="saveMaxBackups()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveMaxBackups(); }" />
+                <input type="number" aria-label="Max backup retention count" data-i18n-aria-label="maxBackupsAriaLabel" aria-describedby="settingsMaxBackupsResult" id="settingsMaxBackups" class="settings-input" min="0" max="1000" step="1" value="100" oninput="handleNumericPreferenceInput('maxBackups', typeof event !== 'undefined' ? event : undefined)" oncompositionstart="handleNumericPreferenceCompositionStart('maxBackups')" oncompositionend="handleNumericPreferenceCompositionEnd('maxBackups')" onblur="saveMaxBackups()" onkeydown="handleNumericPreferenceKeydown('maxBackups', typeof event !== 'undefined' ? event : undefined)" />
                 <span class="settings-unit" data-i18n="maxBackupsUnit">backups</span>
               </div>
               <p id="settingsMaxBackupsResult" class="settings-result" role="status" aria-live="polite" style="display:none;"></p>
@@ -1751,7 +1755,7 @@ Supports OTPAuth, JSON, CSV, HTML and other formats"
       <!-- ③ 最後防線：備用密碼（預設折疊隱藏） -->
       <details id="loginBackupPasswordDetails" class="login-backup-details">
         <summary id="loginBackupPasswordSummary" class="login-backup-summary" data-i18n="loginBackupPasswordToggle">Fallback: Use Backup Password</summary>
-        <form id="loginForm" class="login-backup-form" onsubmit="event.preventDefault(); handleLoginSubmit(); return false;" autocomplete="on">
+        <form id="loginForm" class="login-backup-form" onsubmit="event.preventDefault(); handleLoginSubmit(event); return false;" autocomplete="on">
           <div class="form-group">
             <label for="loginToken" data-i18n="loginPasswordLabel">Password</label>
             <div class="login-password-wrapper">
@@ -1933,7 +1937,7 @@ function getHTMLEnd() {
 	</div>
 	<button id="suite-switcher-trigger" type="button" aria-haspopup="menu" aria-expanded="false" title="888 Suite" style="cursor:pointer;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(148,163,184,0.38);background:rgba(24,24,27,0.88);color:#f4f4f5;backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,0.18)">⊞ 888</button>
 </div>
-<script>(function(){var r=document.getElementById('suite-switcher-root'),t=document.getElementById('suite-switcher-trigger'),m=document.getElementById('suite-switcher-menu');if(r&&t&&m){var setOpen=function(next){m.style.display=next?'block':'none';t.setAttribute('aria-expanded',String(next));};t.addEventListener('click',function(e){e.stopPropagation();setOpen(m.style.display!=='block');});document.addEventListener('click',function(e){if(!r.contains(e.target))setOpen(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});}var dEl=document.getElementById('loginClockDate'),tEl=document.getElementById('loginClockTime'),sEl=document.getElementById('loginClockSec'),ring=document.getElementById('loginClockRing'),wrap=document.getElementById('loginClockRingWrap');if(!dEl||!tEl||!sEl||!ring)return;var pad=function(n){return n<10?'0'+n:''+n;};var tick=function(){if(document.hidden)return;var now=new Date();dEl.textContent=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());tEl.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());var rem=30-((now.getTime()/1000)%30);var secs=Math.max(1,Math.ceil(rem));var txt=secs+'s';if(sEl.textContent!==txt)sEl.textContent=txt;ring.style.strokeDashoffset=(37.699*(1-rem/30)).toFixed(2);if(wrap)wrap.classList.toggle('is-urgent',secs<=5);};tick();setInterval(tick,250);})();</script>
+<script>(function(){var r=document.getElementById('suite-switcher-root'),t=document.getElementById('suite-switcher-trigger'),m=document.getElementById('suite-switcher-menu');if(r&&t&&m){var setOpen=function(next){m.style.display=next?'block':'none';t.setAttribute('aria-expanded',String(next));};t.addEventListener('click',function(e){e.stopPropagation();setOpen(m.style.display!=='block');});document.addEventListener('click',function(e){if(!r.contains(e.target))setOpen(false);});document.addEventListener('keydown',function(e){if(typeof isImeComposing==='function'?isImeComposing(e):Boolean(e&&(e.isComposing===true||e.keyCode===229||e.which===229||e.key==='Process')))return;if(e.key==='Escape')setOpen(false);});}var dEl=document.getElementById('loginClockDate'),tEl=document.getElementById('loginClockTime'),sEl=document.getElementById('loginClockSec'),ring=document.getElementById('loginClockRing'),wrap=document.getElementById('loginClockRingWrap');if(!dEl||!tEl||!sEl||!ring)return;var pad=function(n){return n<10?'0'+n:''+n;};var tick=function(){if(document.hidden)return;var now=new Date();dEl.textContent=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());tEl.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());var rem=30-((now.getTime()/1000)%30);var secs=Math.max(1,Math.ceil(rem));var txt=secs+'s';if(sEl.textContent!==txt)sEl.textContent=txt;ring.style.strokeDashoffset=(37.699*(1-rem/30)).toFixed(2);if(wrap)wrap.classList.toggle('is-urgent',secs<=5);};tick();setInterval(tick,250);})();</script>
 </body>
 </html>`;
 }

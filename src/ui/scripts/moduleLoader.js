@@ -195,6 +195,8 @@ export function getModuleLoaderCode() {
     window.hideImportModal = createLazyWrapper('import', 'hideImportModal');
     window.handleImportFile = createLazyWrapper('import', 'handleImportFile');
     window.autoPreviewImport = createLazyWrapper('import', 'autoPreviewImport');
+    window.handleImportCompositionStart = createLazyWrapper('import', 'handleImportCompositionStart');
+    window.handleImportCompositionEnd = createLazyWrapper('import', 'handleImportCompositionEnd');
     window.previewImport = createLazyWrapper('import', 'previewImport');
     window.executeImport = createLazyWrapper('import', 'executeImport');
 

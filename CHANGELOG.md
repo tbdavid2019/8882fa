@@ -4,6 +4,16 @@
 
 ---
 
+## [v2026.12.26] - 2026-12-26
+
+### 修復 (Fixed)
+
+- **完整修復全域與各頁面的 IME（中文輸入法）組字防護**：
+  - 於 `src/ui/scripts/utils.js` 新增共用 IME 防護工具（`createImeGuard`、`isImeComposing`、`isImeComposingEvent`、`isSingleLineFormInput`、`guardFormImeSubmit` 與 `getImeGuardCode`），同步防護 `event.isComposing`、`event.keyCode === 229`、`compositionstart`/`compositionend` 狀態追蹤，以及 Safari `compositionend` 後 100ms 內緊接派發 `Enter`/`Escape` 的單次消費視窗，並對 `<form>` 內單行 `<input>` 阻擋組字期間按 `Enter` 觸發原生表單提交。
+  - 修復 `showConfirmDialog`（`utils.js`）、`handleCardArrowKey` 與全域快捷鍵/`Escape` 關窗（`core.js`）、FAB 選單 `Escape`（`ui.js`）、排序下拉選單 `Escape`（`search.js`）與 `⊞ 888` 套件切換器 `Escape`（`page.js`），組字期間按 `Esc` 不再誤關視窗或選單。
+  - 為 `#searchInput`（`page.js`、`search.js`）、`#importText`（`page.js`、`import/ui.js`、`moduleLoader.js`）及數值偏好設定 `#settingsJwtExpiryDays` / `#settingsMaxBackups`（`page.js`、`settings.js`）加上 `compositionstart`/`compositionend` 追蹤，組字中暫停觸發過濾、自動預覽與自動儲存，並於組字完成後觸發更新。
+  - 為 `#secretForm`（`core.js`）、`#loginForm`（`auth.js`）、`#setupForm`（`setupPage.js`）與 `#otpEntryForm`（`quickOtp.js`）統一套用共用表單 IME 提交防護，並新增 `tests/ui/ime-guard.test.js` 完整測試覆蓋。
+
 ## [v2026.12.25] - 2026-12-25
 
 ### 變更 (Changed)
